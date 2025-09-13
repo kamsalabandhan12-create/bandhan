@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Study System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .loading-dots::after {
+            content: ' .';
+            animation: dots 1s steps(5, end) infinite;}
+        @keyframes dots {
+            0%, 20% { color: rgba(0,0,0,0); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);}
+            40% { color: white; text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);}
+            60% { text-shadow: .25em 0 0 white, .5em 0 0 rgba(0,0,0,0);}
+            80%, 100% { text-shadow: .25em 0 0 white, .5em 0 0 white;}
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="main-container" class="bg-white rounded-3xl shadow-xl w-full max-w-4xl p-8 flex flex-col items-center">
+        <h1 class="text-4xl font-bold text-gray-800 mb-6 text-center">AI-Powered Study System</h1>
+        <p class="text-gray-500 text-center mb-8">
+            Upload a document to generate an assessment, track your progress, and get personalized study recommendations.
+        </p>
+
+        <div id="auth-info" class="mb-6 bg-gray-50 p-4 rounded-xl text-sm text-gray-600 w-full text-center">
+            <span id="user-id-display">Signing in...</span>
+        </div>
+
+        <!-- File Upload Section -->
+        <div id="upload-section" class="w-full flex flex-col items-center p-6 border-2 border-dashed border-gray-300 rounded-2xl mb-8">
+            <label for="file-input" class="cursor-pointer">
+                <div class="flex flex-col items-center">
+                    <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-4-4v-1a4 4 0 014-4h14a4 4 0 014 4v1a4 4 0 01-4 4h-1a2 2 0 00-2 2v2a2 2 0 01-2 2h-4a2 2 0 01-2-2v-2a2 2 0 00-2-2H7z"></path>
+                    </svg>
+                    <span class="mt-2 text-base text-gray-600 font-semibold">
+                        Drag and drop a file or <span class="text-blue-600 font-bold">browse</span>
+                    </span>
+                    <span class="text-xs text-gray-500 mt-1">Supported formats: .txt, .pdf (text only)</span>
+                </div>
+            </label>
+            <input type="file" id="file-input" class="hidden" accept=".txt,.pdf">
+            <div id="file-name" class="mt-4 text-sm text-gray-700"></div>
+        </div>
+
+        <div id="loading-indicator" class="hidden flex items-center justify-center p-4 bg-blue-500 text-white rounded-full shadow-lg">
+            <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="loading-text">Generating assessment</span>
+            <span class="loading-dots"></span>
+        </div>
+
+        <!-- Assessment Section -->
+        <div id="assessment-section" class="hidden w-full">
+            <div class="bg-gray-50 p-6 rounded-2xl shadow-inner mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Quiz Time!</h2>
+                <div id="quiz-container"></div>
+                <button id="submit-quiz" class="mt-6 w-full py-3 px-4 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition duration-300">Submit Answers</button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="hidden w-full">
+            <div class="bg-blue-50 p-6 rounded-2xl shadow-inner mb-6">
+                <h2 class="text-2xl font-semibold text-blue-800 mb-4">Your Results</h2>
+                <p id="score-display" class="text-3xl font-bold text-blue-600 mb-4">Score: </p>
+                <div id="answer-feedback" class="space-y-4"></div>
+            </div>
+            
+            <button id="show-analytics-btn" class="w-full py-3 px-4 bg-purple-600 text-white font-bold rounded-xl shadow-lg hover:bg-purple-700 transition duration-300 mb-4">View My Analytics & Recommendations</button>
+            <button id="start-new-btn" class="w-full py-3 px-4 bg-gray-300 text-gray-800 font-bold rounded-xl shadow-lg hover:bg-gray-400 transition duration-300">Start a New Study Session</button>
+        </div>
+
+        <!-- Analytics & Recommendations Section -->
+        <div id="analytics-section" class="hidden w-full">
+            <div class="bg-green-50 p-6 rounded-2xl shadow-inner mb-6">
+                <h2 class="text-2xl font-semibold text-green-800 mb-4">Study Analytics</h2>
+                <div id="analytics-container" class="text-sm text-gray-700"></div>
+            </div>
+            <div class="bg-orange-50 p-6 rounded-2xl shadow-inner mb-6">
+                <h2 class="text-2xl font-semibold text-orange-800 mb-4">AI Study Recommendations</h2>
+                <div id="recommendations-container" class="text-sm text-gray-700 prose max-w-none"></div>
+            </div>
+            <button id="back-to-results-btn" class="w-full py-3 px-4 bg-gray-300 text-gray-800 font-bold rounded-xl shadow-lg hover:bg-gray-400 transition duration-300">Back to My Quiz Results</button>
+        </div>
+    </div>
+
+    <!-- Modal for Messages -->
+    <div id="message-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center hidden z-50">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center">
+            <p id="modal-message" class="text-gray-800 text-lg mb-4"></p>
+            <button id="close-modal" class="py-2 px-6 bg-blue-600 text-white rounded-full font-semibold">OK</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, setDoc, getDocs, collection, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        setLogLevel('debug');
+
+        const fileInput = document.getElementById('file-input');
+        const fileNameDisplay = document.getElementById('file-name');
+        const uploadSection = document.getElementById('upload-section');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const loadingText = document.getElementById('loading-text');
+        const assessmentSection = document.getElementById('assessment-section');
+        const quizContainer = document.getElementById('quiz-container');
+        const submitQuizBtn = document.getElementById('submit-quiz');
+        const resultsSection = document.getElementById('results-section');
+        const scoreDisplay = document.getElementById('score-display');
+        const answerFeedback = document.getElementById('answer-feedback');
+        const showAnalyticsBtn = document.getElementById('show-analytics-btn');
+        const startNewBtn = document.getElementById('start-new-btn');
+        const analyticsSection = document.getElementById('analytics-section');
+        const analyticsContainer = document.getElementById('analytics-container');
+        const recommendationsContainer = document.getElementById('recommendations-container');
+        const backToResultsBtn = document.getElementById('back-to-results-btn');
+        const messageModal = document.getElementById('message-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const closeModalBtn = document.getElementById('close-modal');
+        const userIdDisplay = document.getElementById('user-id-display');
+
+        let db, auth, userId;
+        let assessmentData = [];
+        let fileContent = '';
+        let app, firebaseConfig;
+
+        // Global variables for Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        try {
+            firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        } catch (e) {
+            console.error("Failed to parse firebase config:", e);
+            firebaseConfig = {};
+        }
+
+        const showMessage = (message) => {
+            modalMessage.textContent = message;
+            messageModal.classList.remove('hidden');
+        };
+
+        closeModalBtn.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+        });
+
+        window.onload = () => {
+            try {
+                if (Object.keys(firebaseConfig).length > 0) {
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            userIdDisplay.textContent = `You are signed in as: ${userId}`;
+                        } else {
+                            userIdDisplay.textContent = `Signing in anonymously...`;
+                            if (initialAuthToken) {
+                                await signInWithCustomToken(auth, initialAuthToken);
+                            } else {
+                                await signInAnonymously(auth);
+                            }
+                        }
+                    });
+                } else {
+                    showMessage("Firebase config is missing. The app will run in a limited, non-persistent mode.");
+                }
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+                showMessage("Error initializing Firebase. Check the console for details.");
+            }
+        };
+
+        const toggleLoading = (show, text = 'Processing...') => {
+            if (show) {
+                loadingText.textContent = text;
+                loadingIndicator.classList.remove('hidden');
+            } else {
+                loadingIndicator.classList.add('hidden');
+            }
+        };
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            fileNameDisplay.textContent = `Selected file: ${file.name}`;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                fileContent = e.target.result;
+                try {
+                    toggleLoading(true, 'Generating assessment from document');
+                    const assessment = await generateAssessment(fileContent);
+                    assessmentData = assessment;
+                    renderAssessment();
+                    toggleLoading(false);
+                    uploadSection.classList.add('hidden');
+                    assessmentSection.classList.remove('hidden');
+                } catch (error) {
+                    console.error('Error generating assessment:', error);
+                    toggleLoading(false);
+                    showMessage('Failed to generate assessment. Please try a different file.');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        async function generateAssessment(text) {
+            const prompt = `Based on the following text, create a JSON object containing an array of 5 multiple-choice questions. For each question, provide:
+            1. 'question': The text of the question.
+            2. 'options': An array of 4 possible answers.
+            3. 'correctAnswer': The correct answer string.
+
+            Ensure the questions and answers are directly derived from the text.
+            Text: ${text}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                "question": { "type": "STRING" },
+                                "options": {
+                                    "type": "ARRAY",
+                                    "items": { "type": "STRING" }
+                                },
+                                "correctAnswer": { "type": "STRING" }
+                            },
+                            "propertyOrdering": ["question", "options", "correctAnswer"]
+                        }
+                    }
+                }
+            };
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            if (result.candidates && result.candidates.length > 0 && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts.length > 0) {
+                const jsonText = result.candidates[0].content.parts[0].text;
+                return JSON.parse(jsonText);
+            }
+            throw new Error('Invalid response from AI');
+        }
+
+        function renderAssessment() {
+            quizContainer.innerHTML = '';
+            assessmentData.forEach((item, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'bg-white p-4 rounded-xl shadow-lg mb-4';
+                questionDiv.innerHTML = `
+                    <p class="font-bold text-gray-800 mb-2">${index + 1}. ${item.question}</p>
+                    <div class="space-y-2">
+                        ${item.options.map((option, optIndex) => `
+                            <label class="flex items-center space-x-2 cursor-pointer bg-gray-100 hover:bg-gray-200 p-2 rounded-lg transition duration-200">
+                                <input type="radio" name="question-${index}" value="${option}" class="form-radio text-blue-600 h-4 w-4" data-correct-answer="${item.correctAnswer}">
+                                <span>${option}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+                quizContainer.appendChild(questionDiv);
+            });
+        }
+
+        submitQuizBtn.addEventListener('click', () => {
+            let score = 0;
+            const userAnswers = [];
+            let allAnswered = true;
+
+            assessmentData.forEach((item, index) => {
+                const selectedOption = document.querySelector(`input[name="question-${index}"]:checked`);
+                const userAnswer = selectedOption ? selectedOption.value : null;
+                const isCorrect = userAnswer === item.correctAnswer;
+
+                if (!selectedOption) {
+                    allAnswered = false;
+                }
+
+                if (isCorrect) {
+                    score++;
+                }
+
+                userAnswers.push({
+                    question: item.question,
+                    correctAnswer: item.correctAnswer,
+                    userAnswer: userAnswer,
+                    isCorrect: isCorrect
+                });
+            });
+
+            if (!allAnswered) {
+                showMessage("Please answer all questions before submitting.");
+                return;
+            }
+
+            renderResults(score, userAnswers);
+            saveAnalytics(score, userAnswers);
+
+            assessmentSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+        });
+
+        function renderResults(score, userAnswers) {
+            scoreDisplay.textContent = `Score: ${score}/${assessmentData.length}`;
+            answerFeedback.innerHTML = '';
+
+            userAnswers.forEach((answer) => {
+                const feedbackDiv = document.createElement('div');
+                const resultColor = answer.isCorrect ? 'text-green-600' : 'text-red-600';
+                const resultIcon = answer.isCorrect ? '✅' : '❌';
+                const correctAnswerText = !answer.isCorrect ? `<br><span class="font-semibold text-gray-700">Correct Answer:</span> ${answer.correctAnswer}` : '';
+
+                feedbackDiv.className = `p-4 rounded-xl border-2 ${answer.isCorrect ? 'border-green-300 bg-green-50' : 'border-red-300 bg-red-50'}`;
+                feedbackDiv.innerHTML = `
+                    <p class="font-bold text-gray-800">${resultIcon} Question: ${answer.question}</p>
+                    <p class="mt-1 ${resultColor}"><span class="font-semibold">Your Answer:</span> ${answer.userAnswer}</p>
+                    ${correctAnswerText}
+                `;
+                answerFeedback.appendChild(feedbackDiv);
+            });
+        }
+
+        async function saveAnalytics(score, userAnswers) {
+            if (!db || !userId) {
+                console.error("Firestore not initialized or user not authenticated.");
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, `artifacts/${appId}/users/${userId}/assessments`), {
+                    timestamp: serverTimestamp(),
+                    score: score,
+                    totalQuestions: assessmentData.length,
+                    userAnswers: userAnswers,
+                    documentContent: fileContent.substring(0, 500) + '...'
+                });
+                console.log("Analytics saved successfully.");
+            } catch (error) {
+                console.error("Error saving analytics:", error);
+            }
+        }
+
+        showAnalyticsBtn.addEventListener('click', async () => {
+            resultsSection.classList.add('hidden');
+            analyticsSection.classList.remove('hidden');
+            toggleLoading(true, 'Analyzing progress...');
+            await fetchAnalytics();
+        });
+
+        async function fetchAnalytics() {
+            if (!db || !userId) {
+                analyticsContainer.innerHTML = '<p class="text-red-500">Analytics not available. User not authenticated or Firestore not initialized.</p>';
+                recommendationsContainer.innerHTML = '<p class="text-red-500">Recommendations not available.</p>';
+                toggleLoading(false);
+                return;
+            }
+
+            try {
+                const analyticsCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/assessments`);
+                const q = query(analyticsCollectionRef);
+                const querySnapshot = await getDocs(q);
+
+                const pastAssessments = [];
+                querySnapshot.forEach((doc) => {
+                    pastAssessments.push(doc.data());
+                });
+
+                if (pastAssessments.length === 0) {
+                    analyticsContainer.innerHTML = '<p>No past assessments found. Complete a quiz to see your progress!</p>';
+                    recommendationsContainer.innerHTML = '<p>Complete an assessment to get personalized recommendations.</p>';
+                } else {
+                    renderAnalytics(pastAssessments);
+                    toggleLoading(true, 'Generating recommendations...');
+                    const recommendationText = await getRecommendations(pastAssessments, fileContent);
+                    recommendationsContainer.innerHTML = recommendationText;
+                }
+            } catch (error) {
+                console.error("Error fetching analytics:", error);
+                analyticsContainer.innerHTML = '<p class="text-red-500">Failed to fetch analytics. Check the console for details.</p>';
+                recommendationsContainer.innerHTML = '<p class="text-red-500">Failed to generate recommendations.</p>';
+            } finally {
+                toggleLoading(false);
+            }
+        }
+
+        function renderAnalytics(assessments) {
+            analyticsContainer.innerHTML = '';
+            let totalScore = 0;
+            let totalQuestions = 0;
+
+            assessments.forEach((item, index) => {
+                totalScore += item.score;
+                totalQuestions += item.totalQuestions;
+
+                const date = item.timestamp ? new Date(item.timestamp.seconds * 1000).toLocaleString() : 'N/A';
+                const summaryDiv = document.createElement('div');
+                summaryDiv.className = 'bg-white p-4 rounded-xl shadow mb-2';
+                summaryDiv.innerHTML = `
+                    <p class="font-semibold">Assessment ${index + 1} (${date}):</p>
+                    <p>Score: ${item.score}/${item.totalQuestions}</p>
+                    <p>Document: ${item.documentContent}</p>
+                `;
+                analyticsContainer.appendChild(summaryDiv);
+            });
+
+            const averageScore = totalQuestions > 0 ? ((totalScore / totalQuestions) * 100).toFixed(2) : 0;
+            const summaryStats = document.createElement('div');
+            summaryStats.className = 'bg-gray-200 p-4 rounded-xl shadow mt-4 font-bold text-center';
+            summaryStats.innerHTML = `<p>Overall Performance: ${averageScore}% correct over ${assessments.length} assessments.</p>`;
+            analyticsContainer.prepend(summaryStats);
+        }
+
+        async function getRecommendations(assessments, latestDocContent) {
+            const history = assessments.map(a => `Score: ${a.score}/${a.totalQuestions}.`).join(' ');
+            const prompt = `Based on the following study history (${history}) and the content of the latest document (${latestDocContent.substring(0, 500)}...), provide a personalized study recommendation. Analyze areas of weakness based on past scores and suggest specific topics to review. The recommendation should be a maximum of 2-3 short paragraphs and be encouraging.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ "google_search": {} }],
+            };
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            if (result.candidates && result.candidates.length > 0 && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts.length > 0) {
+                return result.candidates[0].content.parts[0].text;
+            }
+            throw new Error('Invalid response from AI for recommendations.');
+        }
+        
+        startNewBtn.addEventListener('click', () => {
+            resultsSection.classList.add('hidden');
+            uploadSection.classList.remove('hidden');
+            fileNameDisplay.textContent = '';
+            fileInput.value = '';
+        });
+
+        backToResultsBtn.addEventListener('click', () => {
+            analyticsSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
